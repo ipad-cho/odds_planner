@@ -7,7 +7,7 @@
 <style>
 body{
   font-family:sans-serif;
-  max-width:1000px;
+  max-width:1200px;
   margin:auto;
   padding:12px;
   background:#f0f9f6;
@@ -65,6 +65,16 @@ button{
 }
 button:hover{background:#1f5a3d}
 button:active{background:#0f3d27}
+#calcBtn{
+  background:#e63946;
+  font-size:16px;
+  font-weight:600;
+  width:100%;
+  padding:12px;
+  margin:16px 0;
+}
+#calcBtn:hover{background:#d62828}
+#calcBtn:active{background:#a01f1f}
 .slider-group{
   display:grid;
   grid-template-columns:60px 1fr;
@@ -107,6 +117,24 @@ button:active{background:#0f3d27}
 .horse-field input{
   padding:6px 8px;
   font-size:13px;
+}
+.color-palette{
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  gap:6px;
+  margin:8px 0;
+}
+.color-btn{
+  width:100%;
+  height:36px;
+  border:3px solid transparent;
+  border-radius:4px;
+  cursor:pointer;
+  transition:border 0.2s;
+}
+.color-btn.active{
+  border-color:#2d5450;
+  box-shadow:0 0 8px rgba(45,134,89,0.3);
 }
 .marks{
   display:flex;
@@ -202,7 +230,7 @@ button:active{background:#0f3d27}
   border-radius:4px;
   padding:6px 10px;
   font-weight:700;
-  color:#2d8659;
+  color:#fff;
   min-width:32px;
   flex-shrink:0;
 }
@@ -251,6 +279,10 @@ button:active{background:#0f3d27}
     padding:6px 10px;
     font-size:13px;
   }
+  #calcBtn{
+    padding:10px;
+    font-size:14px;
+  }
   .horse{
     padding:10px;
     margin:8px 0;
@@ -261,6 +293,9 @@ button:active{background:#0f3d27}
   .horse-field input{
     padding:5px 6px;
     font-size:12px;
+  }
+  .color-btn{
+    height:32px;
   }
   .marks button{
     padding:4px 8px;
@@ -311,7 +346,7 @@ button:active{background:#0f3d27}
 <div class="card">
 <div class="form-group" style="display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;max-width:100%">
 <label style="font-weight:600">資金</label>
-<input id="bankroll" type="number" value="10000" style="width:100%">
+<input id="bankroll" type="number" value="10000">
 </div>
 
 <div style="margin:16px 0">
@@ -326,10 +361,10 @@ button:active{background:#0f3d27}
 
 <div style="margin:16px 0">
 <div style="font-size:13px;font-weight:600;color:#2d5450;margin-bottom:8px">戦略</div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px">
-<label style="display:flex;align-items:center;gap:6px"><input name="mode" type="radio" value="軸流し" checked>軸流し</label>
-<label style="display:flex;align-items:center;gap:6px"><input name="mode" type="radio" value="BOX">BOX</label>
-<label style="display:flex;align-items:center;gap:6px"><input name="mode" type="radio" value="フォーメーション">フォーメーション</label>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px">
+<label style="display:flex;align-items:center;gap:4px"><input name="mode" type="radio" value="軸流し" checked>軸流し</label>
+<label style="display:flex;align-items:center;gap:4px"><input name="mode" type="radio" value="BOX">BOX</label>
+<label style="display:flex;align-items:center;font-size:12px;gap:4px"><input name="mode" type="radio" value="フォーメーション">フォーメーション</label>
 </div>
 </div>
 
@@ -356,12 +391,13 @@ button:active{background:#0f3d27}
 </div>
 
 <div class="card">
-<button onclick="calc()">算出</button>
+<button id="calcBtn" onclick="calc()">算出</button>
 </div>
 
 <div class="card result" id="result"></div>
 
 <script>
+const HORSE_COLORS=["#FFFFFF","#000000","#FF0000","#0066FF","#FFFF00","#00CC00","#FF9900","#FF99CC"];
 const weights={ "◎":100,"○":70,"▲":50,"△":30,"☆":15 };
 
 function save(){
@@ -371,7 +407,8 @@ function save(){
  frame:h.querySelector('.frame').value,
  name:h.querySelector('.name').value,
  odds:h.querySelector('.odds').value,
- mark:h.dataset.mark||"◎"
+ mark:h.dataset.mark||"◎",
+ color:h.dataset.color||HORSE_COLORS[0]
  }))
  }));
 }
@@ -384,30 +421,53 @@ function load(){
  s.horses.forEach(h=>addHorse(h));
 }
 
-function addHorse(data={frame:"",name:"",odds:"",mark:"◎"}){
+function addHorse(data={frame:"",name:"",odds:"",mark:"◎",color:HORSE_COLORS[0]}){
  const div=document.createElement("div");
  div.className="horse";
  div.dataset.mark=data.mark;
+ div.dataset.color=data.color;
  div.innerHTML=`
- <div style="display:grid;grid-template-columns:60px 1fr 70px;gap:12px;align-items:end;margin-bottom:12px">
+ <div style="display:grid;grid-template-columns:60px 1fr;gap:12px;align-items:end;margin-bottom:12px">
   <div class="horse-field">
-   <label>枠</label>
+   <label>馬番</label>
    <input class="frame" value="${data.frame}" type="text">
   </div>
   <div class="horse-field">
    <label>馬名</label>
    <input class="name" value="${data.name}" type="text">
   </div>
-  <div class="horse-field">
-   <label>オッズ</label>
-   <input class="odds" type="number" step="0.1" value="${data.odds}">
-  </div>
+ </div>
+ <div style="display:grid;grid-template-columns:70px 1fr 50px;gap:12px;align-items:center;margin-bottom:12px">
+  <label style="font-size:12px;font-weight:600;color:#2d5450">オッズ</label>
+  <input class="odds-slider" type="range" min="0" max="100" value="50">
+  <span class="odds-display" style="font-size:14px;font-weight:600;text-align:right">10.0</span>
+ </div>
+ <input class="odds" type="hidden" value="10">
+ <div style="margin:12px 0">
+  <div style="font-size:12px;font-weight:600;color:#2d5450;margin-bottom:8px">馬番色</div>
+  <div class="color-palette"></div>
  </div>
  <div style="margin:12px 0">
   <div style="font-size:12px;font-weight:600;color:#2d5450;margin-bottom:8px">評価</div>
   <div class="marks"></div>
  </div>
  <button class="delete-btn" onclick="this.parentNode.remove();save()">削除</button>`;
+ 
+ const colorPalette=div.querySelector(".color-palette");
+ HORSE_COLORS.forEach((color,idx)=>{
+   let btn=document.createElement("button");
+   btn.className="color-btn";
+   btn.style.backgroundColor=color;
+   if(color===data.color)btn.classList.add("active");
+   btn.onclick=()=>{
+      div.dataset.color=color;
+      colorPalette.querySelectorAll(".color-btn").forEach(x=>x.classList.remove("active"));
+      btn.classList.add("active");
+      save();
+   };
+   colorPalette.appendChild(btn);
+ });
+ 
  const marks=div.querySelector(".marks");
  ["◎","○","▲","△","☆"].forEach(m=>{
    let b=document.createElement("button");
@@ -421,7 +481,25 @@ function addHorse(data={frame:"",name:"",odds:"",mark:"◎"}){
    };
    marks.appendChild(b);
  });
- div.querySelectorAll("input").forEach(i=>i.oninput=save);
+ 
+ const oddsSlider=div.querySelector(".odds-slider");
+ const oddsDisplay=div.querySelector(".odds-display");
+ const updateOddsDisplay=()=>{
+   const sliderVal=parseFloat(oddsSlider.value);
+   const odds=Math.pow(10,sliderVal/50);
+   div.querySelector(".odds").value=odds.toFixed(1);
+   oddsDisplay.textContent=odds.toFixed(1);
+   save();
+ };
+ 
+ if(data.odds){
+   const logVal=Math.log10(parseFloat(data.odds)||10)*50;
+   oddsSlider.value=Math.max(0,Math.min(100,logVal));
+   updateOddsDisplay();
+ }
+ 
+ oddsSlider.oninput=updateOddsDisplay;
+ div.querySelectorAll(".frame,.name").forEach(i=>i.oninput=save);
  horses.appendChild(div);
  save();
 }
@@ -435,14 +513,18 @@ function combos(arr,k){
  rec(0,[]); return r;
 }
 
+function getTextColor(bgColor){
+  const whiteTextColors=["#000000","#FF0000","#0066FF","#00CC00"];
+  return whiteTextColors.includes(bgColor)?"#fff":"#000";
+}
+
 function formatLabel(t){
  if(t.type==="単勝"){
-   return `<span class="number-box">${t.horse.frame}</span>${t.horse.name}`;
- }else if(t.type==="三連複"){
-   const frames=t.horses.map(h=>h.frame).map(f=>parseInt(f)).sort((a,b)=>a-b);
-   return frames.map(f=>`<span class="number-box">${f}</span>`).join("");
- }else{
-   return t.horses.map(h=>`<span class="number-box">${h.frame}</span>`).join("");
+   const textColor=getTextColor(t.horse.color);
+   return `<span class="number-box" style="background-color:${t.horse.color};color:${textColor}">${t.horse.frame}</span>${t.horse.name}`;
+ }else if(t.type==="三連複"||t.type==="ワイド"||t.type==="馬連"){
+   const frames=t.horses.map(h=>({frame:parseInt(h.frame),color:h.color})).sort((a,b)=>a.frame-b.frame);
+   return frames.map(f=>`<span class="number-box" style="background-color:${f.color};color:${getTextColor(f.color)}">${f.frame}</span>`).join("");
  }
 }
 
@@ -451,7 +533,8 @@ function calc(){
    frame:h.querySelector('.frame').value,
    name:h.querySelector('.name').value,
    odds:parseFloat(h.querySelector('.odds').value||0),
-   mark:h.dataset.mark
+   mark:h.dataset.mark,
+   color:h.dataset.color||HORSE_COLORS[0]
  })).filter(h=>h.name);
 
  const main=hs.find(h=>h.mark==="◎");
